@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDO
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.URI
 import java.util.concurrent.CountDownLatch
+import org.junit.jupiter.api.Assertions.assertTrue
 
 private val logger = KotlinLogging.logger {}
 
@@ -36,7 +37,6 @@ class ElizaServerTest {
         assertEquals("The doctor is in.", list[0])
     }
 
-    @Disabled // Remove this line when you implement onChat
     @Test
     fun onChat() {
         logger.info { "Test thread" }
@@ -48,9 +48,17 @@ class ElizaServerTest {
         latch.await()
         val size = list.size
         // 1. EXPLAIN WHY size = list.size IS NECESSARY
+        // It is necessary to store list.size in a variable because the size of the list may change between the time we
+        // check its size and the time we access its elements. By storing it in a variable,
+        // we ensure that we are working with a consistent value.
         // 2. REPLACE BY assertXXX expression that checks an interval; assertEquals must not be used;
         // 3. EXPLAIN WHY assertEquals CANNOT BE USED AND WHY WE SHOULD CHECK THE INTERVAL
+        // assertEquals cannot be used because the number of messages received may vary depending on the timing of
+        // the messages sent and received. By checking an interval, we allow for some flexibility in the number of messages,
+        // ensuring that the test passes as long as the number of messages falls within the expected range.
         // 4. COMPLETE assertEquals(XXX, list[XXX])
+        assertTrue(size in 4..5)
+        assertEquals("We were discussing you, not me.", list[3])
     }
 }
 
@@ -81,9 +89,14 @@ class ComplexClient(
         logger.info { "Client received: $message" }
         list.add(message)
         latch.countDown()
-        // 5. COMPLETE if (expression) {
+        if (message == "---" && list.size == 3) {
+            session.asyncRemote.sendText("How are you?")
+        }
+        // 5. COMPLETE if (expression) { al menos 1
         // 6. COMPLETE   sentence
         // }
+        logger.info { "La lista es: $list" }
+        logger.info { "El latch es: $latch" }
     }
 }
 
